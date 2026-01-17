@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Digital Twin – IoT Cyber Attack Demo</title>
+
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<link rel="stylesheet"
+ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+body{font-family:Arial;background:#f4f6f9;transition:.3s;}
+body.dark{background:#121212;color:#e0e0e0;}
+
+.card{
+ background:white;padding:20px;border-radius:12px;
+ max-width:1000px;margin:auto;
+ box-shadow:0 4px 20px rgba(0,0,0,.15);
+ animation:fadeIn 1s;
+}
+body.dark .card{background:#1e1e1e;}
+
+@keyframes fadeIn{
+ from{opacity:0;transform:translateY(20px);}
+ to{opacity:1;transform:translateY(0);}
+}
+
+button{
+ padding:10px 16px;border:none;border-radius:20px;
+ margin:5px;cursor:pointer;color:white;
+}
+.btn{background:#3498db;}
+.btn-dos{background:#e74c3c;}
+.btn-scan{background:#f39c12;}
+.btn-normal{background:#2ecc71;}
+.btn-dark{background:#2c3e50;}
+
+.dashboard{
+ display:grid;grid-template-columns:repeat(5,1fr);
+ gap:12px;margin-top:15px;
+}
+.box{background:#ecf0f1;padding:12px;border-radius:8px;text-align:center;}
+body.dark .box{background:#2a2a2a;}
+
+.badge{padding:5px 12px;border-radius:15px;color:white;}
+.badge-dos{background:#e74c3c;}
+.badge-scan{background:#f39c12;}
+.badge-normal{background:#2ecc71;}
+
+table{width:100%;margin-top:15px;border-collapse:collapse;}
+th{background:#34495e;color:white;padding:8px;}
+td{padding:8px;text-align:center;}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<h2><i class="fa-solid fa-shield-halved"></i> Digital Twin – IoT Cyber Attack Demo</h2>
+
+<button class="btn" onclick="simulate()">Simulate</button>
+<button class="btn-normal" onclick="simulateManual('Normal')">Normal</button>
+<button class="btn-dos" onclick="simulateManual('DoS')">DoS</button>
+<button class="btn-scan" onclick="simulateManual('Port Scan')">Port Scan</button>
+<button class="btn-dark" onclick="toggleDark()"><i class="fa-solid fa-moon"></i></button>
+<button class="btn" onclick="exportCSV()"><i class="fa-solid fa-file-csv"></i></button>
+
+<p id="alert"></p>
+
+<div class="dashboard">
+<div class="box">Prediction<br><span id="prediction"></span></div>
+<div class="box">Confidence<br><span id="confidence"></span>%</div>
+<div class="box">Health<br><span id="health"></span>%</div>
+<div class="box">DoS<br><span id="dos"></span></div>
+<div class="box">Scan<br><span id="scan"></span></div>
+</div>
+
+<div id="chart"></div>
+
+<table>
+<tr><th>Attack</th><th>Confidence</th></tr>
+<tbody id="log"></tbody>
+</table>
+
+</div>
+
+<script>
+let cache=[];
+
+function updateUI(d){
+ document.getElementById("prediction").innerText=d.attack_type;
+ document.getElementById("confidence").innerText=d.confidence;
+ document.getElementById("health").innerText=d.network_health;
+ document.getElementById("dos").innerText=d.dos;
+ document.getElementById("scan").innerText=d.scan;
+
+ document.getElementById("alert").innerHTML =
+ d.attack_type!="Normal"
+ ? `⚠ <span class="badge badge-dos">${d.attack_type}</span>`
+ : `✅ <span class="badge badge-normal">Normal</span>`;
+
+ Plotly.animate("chart",{
+  data:[{x:["Normal","Attack"],y:[d.normal,d.attack]}]
+ },{
+  transition:{duration:500},frame:{duration:500}
+ });
+
+ cache=d.log;
+ let rows="";
+ cache.forEach(l=>{
+  let c=l.type=="DoS"?"badge-dos":l.type=="Port Scan"?"badge-scan":"badge-normal";
+  rows+=`<tr><td><span class="badge ${c}">${l.type}</span></td><td>${l.confidence}</td></tr>`;
+ });
+ document.getElementById("log").innerHTML=rows;
+}
+
+function simulate(){fetch("/simulate").then(r=>r.json()).then(updateUI);}
+function simulateManual(t){fetch(`/simulate/${t}`).then(r=>r.json()).then(updateUI);}
+function toggleDark(){document.body.classList.toggle("dark");}
+
+function exportCSV(){
+ let csv="Attack,Confidence\n";
+ cache.forEach(l=>csv+=`${l.type},${l.confidence}\n`);
+ let b=new Blob([csv],{type:"text/csv"});
+ let a=document.createElement("a");
+ a.href=URL.createObjectURL(b);a.download="attack_log.csv";a.click();
+}
+
+setInterval(simulate,5000);
+</script>
+
+</body>
+</html>
